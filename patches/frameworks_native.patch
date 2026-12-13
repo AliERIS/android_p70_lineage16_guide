@@ -1,0 +1,158 @@
+diff --git a/libs/gui/BufferItemConsumer.cpp b/libs/gui/BufferItemConsumer.cpp
+index 89bc0c4..c608961 100644
+--- a/libs/gui/BufferItemConsumer.cpp
++++ b/libs/gui/BufferItemConsumer.cpp
+@@ -47,6 +47,18 @@ BufferItemConsumer::BufferItemConsumer(
+     }
+ }
+ 
++BufferItemConsumer::BufferItemConsumer(
++        const sp<IGraphicBufferConsumer>& consumer, uint32_t consumerUsage,
++        int bufferCount, bool controlledByApp) :
++    BufferItemConsumer(consumer, static_cast<uint64_t>(consumerUsage),
++            bufferCount, controlledByApp)
++{
++}
++
++void BufferItemConsumer::setName(const String8& name) {
++    ConsumerBase::setName(name);
++}
++
+ BufferItemConsumer::~BufferItemConsumer() {}
+ 
+ void BufferItemConsumer::setBufferFreedListener(
+diff --git a/libs/gui/BufferQueue.cpp b/libs/gui/BufferQueue.cpp
+index a8da134..f2eef13 100644
+--- a/libs/gui/BufferQueue.cpp
++++ b/libs/gui/BufferQueue.cpp
+@@ -106,6 +106,12 @@ void BufferQueue::createBufferQueue(sp<IGraphicBufferProducer>* outProducer,
+     *outConsumer = consumer;
+ }
+ 
++void BufferQueue::createBufferQueue(sp<IGraphicBufferProducer>* outProducer,
++        sp<IGraphicBufferConsumer>* outConsumer,
++        const sp<IGraphicBufferAlloc>& /* allocator */) {
++    createBufferQueue(outProducer, outConsumer, false);
++}
++
+ #ifndef NO_BUFFERHUB
+ void BufferQueue::createBufferHubQueue(sp<IGraphicBufferProducer>* outProducer,
+                                        sp<IGraphicBufferConsumer>* outConsumer) {
+diff --git a/libs/gui/include/gui/BufferItemConsumer.h b/libs/gui/include/gui/BufferItemConsumer.h
+index a905610..e633128 100644
+--- a/libs/gui/include/gui/BufferItemConsumer.h
++++ b/libs/gui/include/gui/BufferItemConsumer.h
+@@ -54,6 +54,11 @@ class BufferItemConsumer: public ConsumerBase
+     BufferItemConsumer(const sp<IGraphicBufferConsumer>& consumer,
+             uint64_t consumerUsage, int bufferCount = DEFAULT_MAX_BUFFERS,
+             bool controlledByApp = false);
++    BufferItemConsumer(const sp<IGraphicBufferConsumer>& consumer,
++            uint32_t consumerUsage, int bufferCount,
++            bool controlledByApp);
++
++    void setName(const String8& name);
+ 
+     ~BufferItemConsumer() override;
+ 
+diff --git a/libs/gui/include/gui/BufferQueue.h b/libs/gui/include/gui/BufferQueue.h
+index da95274..cfc35cb 100644
+--- a/libs/gui/include/gui/BufferQueue.h
++++ b/libs/gui/include/gui/BufferQueue.h
+@@ -25,6 +25,8 @@
+ 
+ namespace android {
+ 
++class IGraphicBufferAlloc;
++
+ class BufferQueue {
+ public:
+     // BufferQueue will keep track of at most this value of buffers.
+@@ -79,6 +81,10 @@ public:
+             sp<IGraphicBufferConsumer>* outConsumer,
+             bool consumerIsSurfaceFlinger = false);
+ 
++    static void createBufferQueue(sp<IGraphicBufferProducer>* outProducer,
++            sp<IGraphicBufferConsumer>* outConsumer,
++            const sp<IGraphicBufferAlloc>& allocator);
++
+ #ifndef NO_BUFFERHUB
+     // Creates an IGraphicBufferProducer and IGraphicBufferConsumer pair backed by BufferHub.
+     static void createBufferHubQueue(sp<IGraphicBufferProducer>* outProducer,
+diff --git a/libs/ui/GraphicBuffer.cpp b/libs/ui/GraphicBuffer.cpp
+index 7670ac6..8fc7867 100644
+--- a/libs/ui/GraphicBuffer.cpp
++++ b/libs/ui/GraphicBuffer.cpp
+@@ -59,6 +59,12 @@ GraphicBuffer::GraphicBuffer()
+ }
+ 
+ // deprecated
++GraphicBuffer::GraphicBuffer(uint32_t inWidth, uint32_t inHeight,
++        PixelFormat inFormat, uint32_t inUsage)
++    : GraphicBuffer(inWidth, inHeight, inFormat, 1, static_cast<uint64_t>(inUsage), "<Unknown>")
++{
++}
++
+ GraphicBuffer::GraphicBuffer(uint32_t inWidth, uint32_t inHeight,
+         PixelFormat inFormat, uint32_t inUsage, std::string requestorName)
+     : GraphicBuffer(inWidth, inHeight, inFormat, 1, static_cast<uint64_t>(inUsage), requestorName)
+@@ -83,6 +89,27 @@ GraphicBuffer::GraphicBuffer(uint32_t inWidth, uint32_t inHeight,
+ {
+ }
+ 
++// deprecated 7-arg overload for legacy MTK camera blobs (libcam_utils.so)
++GraphicBuffer::GraphicBuffer(uint32_t inWidth, uint32_t inHeight,
++        PixelFormat inFormat, uint32_t inUsage, uint32_t inStride,
++        native_handle_t* inHandle, bool keepOwnership)
++    : GraphicBuffer(inWidth, inHeight, inFormat, 1, inUsage, inStride,
++            inHandle, keepOwnership)
++{
++}
++
++// deprecated ANativeWindowBuffer overload for legacy MTK camera blobs (libmmsdkservice.feature.so)
++GraphicBuffer::GraphicBuffer(ANativeWindowBuffer* buffer, bool keepOwnership)
++    : GraphicBuffer(buffer->handle, keepOwnership ? TAKE_HANDLE : WRAP_HANDLE,
++            static_cast<uint32_t>(buffer->width),
++            static_cast<uint32_t>(buffer->height),
++            buffer->format,
++            static_cast<uint32_t>(buffer->layerCount),
++            buffer->usage,
++            static_cast<uint32_t>(buffer->stride))
++{
++}
++
+ GraphicBuffer::GraphicBuffer(const native_handle_t* handle,
+         HandleWrapMethod method, uint32_t width, uint32_t height,
+         PixelFormat format, uint32_t layerCount,
+diff --git a/libs/ui/include/ui/GraphicBuffer.h b/libs/ui/include/ui/GraphicBuffer.h
+index cc38982..e0a7589 100644
+--- a/libs/ui/include/ui/GraphicBuffer.h
++++ b/libs/ui/include/ui/GraphicBuffer.h
+@@ -134,7 +134,13 @@ public:
+             uint32_t inLayerCount, uint32_t inUsage, uint32_t inStride,
+             native_handle_t* inHandle, bool keepOwnership);
+     GraphicBuffer(uint32_t inWidth, uint32_t inHeight, PixelFormat inFormat,
+-            uint32_t inUsage, std::string requestorName = "<Unknown>");
++            uint32_t inUsage, uint32_t inStride,
++            native_handle_t* inHandle, bool keepOwnership);
++    GraphicBuffer(ANativeWindowBuffer* buffer, bool keepOwnership);
++    GraphicBuffer(uint32_t inWidth, uint32_t inHeight, PixelFormat inFormat,
++            uint32_t inUsage);
++    GraphicBuffer(uint32_t inWidth, uint32_t inHeight, PixelFormat inFormat,
++            uint32_t inUsage, std::string requestorName);
+ 
+     // return status
+     status_t initCheck() const;
+diff --git a/services/surfaceflinger/SurfaceFlinger.cpp b/services/surfaceflinger/SurfaceFlinger.cpp
+index f513b9f..4375848 100644
+--- a/services/surfaceflinger/SurfaceFlinger.cpp
++++ b/services/surfaceflinger/SurfaceFlinger.cpp
+@@ -263,7 +263,8 @@ SurfaceFlinger::SurfaceFlinger(SurfaceFlinger::SkipInitializationTag)
+         mNumLayers(0),
+         mVrFlingerRequestsDisplay(false),
+         mMainThreadId(std::this_thread::get_id()),
+-        mCreateBufferQueue(&BufferQueue::createBufferQueue),
++        mCreateBufferQueue(static_cast<void (*)(sp<IGraphicBufferProducer>*,
++                sp<IGraphicBufferConsumer>*, bool)>(&BufferQueue::createBufferQueue)),
+         mCreateNativeWindowSurface(&impl::NativeWindowSurface::create) {}
+ 
+ SurfaceFlinger::SurfaceFlinger() : SurfaceFlinger(SkipInitialization) {

@@ -1,0 +1,17 @@
+los16/
+ccache/
+kernel-out/
+backup/
+bugreport/
+bin/
+ref/
+.repo-home/
+last_kmsg.txt
+device/
+hardware/
+vendor/
+kernel/
+*.orig
+*.rej
+*.bak
+*~
