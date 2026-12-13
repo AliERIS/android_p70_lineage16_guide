@@ -21,9 +21,26 @@ Lenovo P70-A (`MT6752` 64-bit) cihazı için hazırlanmış LineageOS 16.0 (Andr
 
 ---
 
+## Screenshots
+
+<table>
+  <tr>
+    <td align="center"><img src="screenshots/01-home.png" width="210" alt="Home Screen" /><br /><sub>Ana Ekran</sub></td>
+    <td align="center"><img src="screenshots/02-quick-settings.png" width="210" alt="Quick Settings" /><br /><sub>Hızlı Ayarlar</sub></td>
+    <td align="center"><img src="screenshots/03-settings.png" width="210" alt="Settings" /><br /><sub>Ayarlar</sub></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="screenshots/04-about-phone.png" width="210" alt="About Phone" /><br /><sub>Telefon Hakkında</sub></td>
+    <td align="center"><img src="screenshots/05-android-version.png" width="210" alt="Android 9 & LineageOS 16.0" /><br /><sub>Android 9 / LineageOS 16.0</sub></td>
+    <td></td>
+  </tr>
+</table>
+
+---
+
 ## Telefona Kurulum (TWRP)
 
-1. Cihazda **TWRP** recovery yüklü olmalıdır.
+1. Cihazda **TWRP** recovery yüklü olmalıdır. Hazır kurulum paketini [Releases](https://github.com/AliERIS/android_p70_lineage16_guide/releases) sayfasından indirebilirsiniz.
 2. Öncelikle TWRP → **Backup** menüsünden mevcut sisteminizin ve özellikle **`nvram` / `protect_f` / `protect_s` / `proinfo`** bölümlerinin yedeğini alın.
 3. TWRP → **Wipe → Advanced Wipe** menüsünden temiz kurulum için **Dalvik / ART Cache**, **Cache**, **System** ve **Data** (veya aynı tabanlı bir önceki sürümden güncelliyorsanız yalnızca **Dalvik / ART Cache** ve **Cache**) seçip temizleyin. (**Internal Storage** ve `nvram`/`protect` bölümlerini kesinlikle silmeyin.)
 4. TWRP → **Install** üzerinden derlenen `lineage-16.0-*-UNOFFICIAL-p70.zip` paketini seçip kurun.
