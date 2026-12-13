@@ -1,4 +1,4 @@
-# LineageOS 16.0 (Android 9) for Lenovo P70-A (`p70` / `pisety`)
+# LineageOS 16.0 (Android 9) for Lenovo P70-A (`p70` / `pisety`)(FULL AI SLOP)
 
 Lenovo P70-A (`MT6752` 64-bit) cihazı için hazırlanmış LineageOS 16.0 (Android 9 / Pie) portudur.
 
